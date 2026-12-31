@@ -1,0 +1,71 @@
+"use strict";
+// อินโฟ 1080 x 1350 สำหรับเซฟไปโพสต์ พร้อม QR กลับมาที่ประกาศ
+async function drawPoster(canvas, p, { url, contact }) {
+  const W = 1080, H = 1350, g = canvas.getContext("2d");
+  canvas.width = W; canvas.height = H;
+  const D = "Kanit, sans-serif", B = "Sarabun, sans-serif", lost = p.kind === "lost";
+  const navy = "#12305a", ink = "#0f2340", muted = "#4d5f78", band = lost ? "#ffc91f" : "#1c6b47", onBand = lost ? ink : "#fff";
+  await Promise.all(["700 40px Kanit", "500 40px Kanit", "400 40px Sarabun", "700 40px Sarabun"].map(f => document.fonts.load(f, "กขตaA0")));
+  const load = (src, cors) => new Promise(ok => { const i = new Image(); if (cors) i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+  const words = s => window.Intl && Intl.Segmenter ? [...new Intl.Segmenter("th", { granularity: "word" }).segment(s)].map(x => x.segment) : s.match(/[฀-๿]|[^฀-๿]+/g) || [];
+  const glyphs = s => window.Intl && Intl.Segmenter ? [...new Intl.Segmenter("th", { granularity: "grapheme" }).segment(s)].map(x => x.segment) : [...s];
+  function lines(text, font, max, n) {
+    g.font = font;
+    const parts = words(String(text).replace(/\s+/g, " ").trim()).flatMap(w => g.measureText(w).width > max ? glyphs(w) : [w]);
+    const out = []; let cur = "";
+    for (const w of parts) { if (cur && g.measureText(cur + w).width > max) { out.push(cur.trimEnd()); cur = w.trimStart(); } else cur += w; }
+    if (cur.trim()) out.push(cur.trimEnd());
+    if (out.length > n) { const r = glyphs(out[n - 1]); while (r.length && g.measureText(r.join("") + "…").width > max) r.pop(); out[n - 1] = r.join("") + "…"; out.length = n; }
+    return out;
+  }
+  const text = (s, x, y, font, color) => { g.font = font; g.fillStyle = color; g.fillText(s, x, y); };
+  g.textBaseline = "alphabetic"; g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+
+  g.fillStyle = band; g.fillRect(0, 0, W, 190);
+  text(lost ? "ตามหา" : "พบเจอ", 54, 140, `700 118px ${D}`, onBand);
+  g.textAlign = "right";
+  text(LF.CATS[p.category], W - 54, 92, `500 40px ${D}`, onBand);
+  text(lost ? "ใครเห็นช่วยแจ้งด้วย" : "ใครเป็นเจ้าของติดต่อได้เลย", W - 54, 146, `400 36px ${B}`, onBand);
+  g.textAlign = "left";
+
+  const t = lines(p.title, `700 58px ${D}`, W - 108, contact ? 1 : 2);
+  const look = [p.species, p.color && "สี" + p.color.replace(/^สี/, ""), p.marks].filter(Boolean).join(" ");
+  const rows = [["ลักษณะ", look || p.description, 2], ["สถานที่", p.place + (p.area ? ` (${p.area === "พื้นที่ใกล้เคียง" ? p.area : "แขวง" + p.area})` : ""), 1], [lost ? "หายเมื่อ" : "พบเมื่อ", LF.fDT(p.happened_at), 1]];
+  if (contact) rows.push(["ติดต่อ", contact, 1]);
+  const body = rows.filter(r => r[1]).map(([k, v, n]) => [k, lines(v, `700 36px ${B}`, W - 108 - 160, n)]);
+  const need = 76 + t.length * 72 + body.reduce((n, r) => n + r[1].length, 0) * 50 - 14;
+
+  const py = 190, ph = Math.max(470, Math.min(700, 1108 - 190 - need)), im = p.images[0] && await load(LF.imgURL(p.images[0]), true);
+  g.fillStyle = "#d5dee6"; g.fillRect(0, py, W, ph);
+  if (im) {
+    g.save(); g.beginPath(); g.rect(0, py, W, ph); g.clip();
+    // พื้นหลังเบลอแบบย่อแล้วขยาย ใช้ได้ทุกเบราว์เซอร์
+    const s = document.createElement("canvas"); s.width = 27; s.height = 14; const k = Math.max(27 / im.width, 14 / im.height);
+    s.getContext("2d").drawImage(im, (27 - im.width * k) / 2, (14 - im.height * k) / 2, im.width * k, im.height * k);
+    g.imageSmoothingQuality = "high"; g.drawImage(s, 0, py, W, ph); g.fillStyle = "#0f234055"; g.fillRect(0, py, W, ph);
+    const r = Math.min(W / im.width, ph / im.height), w = im.width * r, hh = im.height * r;
+    g.drawImage(im, (W - w) / 2, py + (ph - hh) / 2, w, hh); g.restore();
+  } else { g.textAlign = "center"; text("ไม่มีรูปภาพ", W / 2, py + ph / 2 + 16, `500 48px ${D}`, muted); g.textAlign = "left"; }
+
+  let y = py + ph + 76;
+  for (const l of t) { text(l, 54, y, `700 58px ${D}`, ink); y += 72; }
+  y -= 8;
+  for (const [k, ls] of body) {
+    text(k, 54, y, `400 34px ${B}`, muted);
+    for (const l of ls) { text(l, 214, y, `700 36px ${B}`, ink); y += 50; }
+  }
+
+  const cy = 1108;
+  g.strokeStyle = "#8496a9"; g.lineWidth = 4; g.setLineDash([18, 12]); g.beginPath(); g.moveTo(0, cy); g.lineTo(W, cy); g.stroke(); g.setLineDash([]);
+  g.fillStyle = "#e6edf2"; g.fillRect(0, cy + 2, W, H - cy);
+  const q = qrcode(0, "M"); q.addData(url); q.make();
+  const n = q.getModuleCount(), box = 210, quiet = 4, cell = Math.floor(box / (n + quiet * 2)), qs = cell * (n + quiet * 2), qx = 54, qy = cy + 2 + (H - cy - 2 - qs) / 2;
+  g.fillStyle = "#fff"; g.fillRect(qx, qy, qs, qs); g.fillStyle = "#000";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect(qx + (c + quiet) * cell, qy + (r + quiet) * cell, cell, cell);
+  const tx = qx + qs + 34;
+  text("สแกนดูประกาศเต็ม", tx, cy + 82, `700 46px ${D}`, navy);
+  text("และช่องทางติดต่อ", tx, cy + 136, `700 46px ${D}`, navy);
+  text(`รหัสประกาศ ${p.code}`, tx, cy + 190, `400 34px ${B}`, muted);
+  const logo = await load("assets/logo.png");
+  if (logo) { const lh = 200, lw = logo.width * lh / logo.height, bx = W - 54 - lw - 24; g.fillStyle = "#fff"; g.fillRect(bx, cy + 14, lw + 24, 214); g.drawImage(logo, bx + 12, cy + 21, lw, lh); }
+}
