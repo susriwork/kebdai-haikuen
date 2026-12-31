@@ -2,5 +2,6 @@
 window.LF_CONFIG = {
   url: "https://wemzarzaxtayifreyqpo.supabase.co",
   key: "sb_publishable_g5OJnznKHejLTHfxR6-qgw_0N-tCwQ3",
-  site: "https://susriwork.github.io/kebdai-haikuen/"
+  site: "https://susriwork.github.io/kebdai-haikuen/",
+  ga: "G-GH0HF44HLF" // Google Analytics ลบบรรทัดนี้ถ้าจะเลิกนับผู้เข้าชม
 };
