@@ -107,19 +107,19 @@
   }
 
   function infoBox(p, contactText) {
-    const cv = h("canvas", { role: "img", "aria-label": `อินโฟประกาศ ${p.title}` }), chk = h("input", { type: "checkbox", onchange: draw });
-    let contact = contactText || "";
+    const cv = h("canvas", { role: "img", "aria-label": `อินโฟประกาศ ${p.title}` }), chk = h("input", { type: "checkbox", onchange: () => { job = draw(); } });
+    let contact = contactText || "", job;
     async function draw() {
       try { if (chk.checked && !contact) contact = (await rpc("get_contact", { p_code: p.code })).contact; } catch (e) { chk.checked = false; toast(errText(e)); }
       await drawPoster(cv, p, { url: link(p.code), contact: chk.checked ? contact : "" });
     }
-    const blob = () => new Promise((ok, no) => { try { cv.toBlob(b => b ? ok(b) : no(new Error("สร้างรูปไม่สำเร็จ")), "image/png"); } catch (e) { no(e); } });
+    const blob = async () => { await job; return new Promise((ok, no) => { try { cv.toBlob(b => b ? ok(b) : no(new Error("สร้างรูปไม่สำเร็จ")), "image/png"); } catch (e) { no(e); } }); };
     const name = `เก็บได้-ให้คืน-${p.code}.png`;
     const save = async () => { try { const u = URL.createObjectURL(await blob()); h("a", { href: u, download: name }).click(); setTimeout(() => URL.revokeObjectURL(u), 9e3); } catch (e) { toast(errText(e)); } };
     const share = async () => { try { await navigator.share({ files: [new File([await blob()], name, { type: "image/png" })], text: `${KIND[p.kind]}: ${p.title}\n${link(p.code)}` }); } catch (e) { if (e.name !== "AbortError") save(); } };
     let can = false; try { can = navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.png", { type: "image/png" })] }); } catch {}
     const u = encodeURIComponent(link(p.code)), L = h("input", { readOnly: true, value: link(p.code), "aria-label": "ลิงก์ประกาศ" });
-    draw();
+    job = draw();
     return h("section", { class: "box" }, h("h2", null, "รูปสำหรับโพสต์ตามโซเชียล"),
       h("div", { class: "info" }, cv, h("div", { class: "side" }, h("p", null, "เซฟรูปนี้ไปโพสต์ได้เลย คนที่เห็นสแกน QR แล้วเข้ามาดูประกาศเต็มและช่องทางติดต่อ"),
         h("label", { class: "check" }, chk, h("span", null, "ใส่ช่องทางติดต่อลงในรูปด้วย")),
