@@ -36,7 +36,7 @@
   }
 
   function postItem(p) {
-    const out = h("div"), set = (o, m) => act(() => rpc("admin_set", { p_code: p.code, ...o }), m);
+    const news = p.kind === "notice", out = h("div"), set = (o, m) => act(() => rpc("admin_set", { p_code: p.code, ...o }), m);
     async function del() {
       await act(async () => {
         const ev = data.requests.filter(r => r.post_id === p.id).flatMap(r => r.evidence);
@@ -55,13 +55,20 @@
       h("h3", null, h("a", { href: `./?p=${p.code}`, target: "_blank" }, `${p.title} (${p.code})`)), h("p", { class: "hint" }, `${p.place} / ${fDT(p.happened_at)}`), h("p", null, `${p.reporter}: ${p.contact}`))),
       h("div", { class: "row" }, h("button", { class: "btn small", onclick: () => editPost(p) }, "แก้ไข"),
         h("button", { class: "btn small", onclick: () => set({ p_hidden: !p.hidden }, p.hidden ? "แสดงประกาศแล้ว" : "ซ่อนประกาศแล้ว") }, p.hidden ? "แสดงบนเว็บ" : "ซ่อนจากเว็บ"),
-        h("button", { class: "btn small", onclick: () => set({ p_status: p.status === "open" ? "returned" : "open" }, p.status === "open" ? "ปิดประกาศแล้ว" : "เปิดประกาศอีกครั้งแล้ว") }, p.status === "open" ? "ปิดว่าได้คืนแล้ว" : "เปิดอีกครั้ง"),
-        confirmBtn("ออกลิงก์เจ้าของใหม่", "กดอีกครั้ง ลิงก์เก่าจะใช้ไม่ได้", "", newKey), confirmBtn("ลบถาวร", "กดอีกครั้งเพื่อลบถาวร", "danger", del)), out);
+        !news && h("button", { class: "btn small", onclick: () => set({ p_status: p.status === "open" ? "returned" : "open" }, p.status === "open" ? "ปิดประกาศแล้ว" : "เปิดประกาศอีกครั้งแล้ว") }, p.status === "open" ? "ปิดว่าได้คืนแล้ว" : "เปิดอีกครั้ง"),
+        !news && confirmBtn("ออกลิงก์เจ้าของใหม่", "กดอีกครั้ง ลิงก์เก่าจะใช้ไม่ได้", "", newKey), confirmBtn("ลบถาวร", "กดอีกครั้งเพื่อลบถาวร", "danger", del)), out);
   }
 
   function editPost(p) {
     app.replaceChildren(h("div", { class: "wrap narrow page" }, h("button", { class: "btn small", onclick: draw, style: "margin-bottom:16px" }, "กลับ"), h("h1", { style: "margin-bottom:16px" }, `แก้ไข ${p.code}`),
       LF.postForm({ init: p, submitText: "บันทึกการแก้ไข", async onSave(v) { await rpc("admin_update", { p_code: p.code, p: v }); await refresh(); toast("บันทึกการแก้ไขแล้ว"); } })));
+    scrollTo(0, 0);
+  }
+
+  function newNews() {
+    app.replaceChildren(h("div", { class: "wrap narrow page" }, h("button", { class: "btn small", onclick: draw, style: "margin-bottom:16px" }, "กลับ"), h("h1", { style: "margin-bottom:16px" }, "เพิ่มแจ้งข่าว"),
+      LF.postForm({ isNew: true, init: { kind: "notice", category: "other", place: "เขตตลิ่งชัน", reporter: "ตลิ่งชันอยากอยู่ดี", contact: "Facebook: ตลิ่งชันอยากอยู่ดี", happened_at: new Date().toISOString() },
+        submitText: "ลงแจ้งข่าว", async onSave(v) { await rpc("create_post", { p: v }); tab = "news"; await refresh(); scrollTo(0, 0); toast("ลงแจ้งข่าวแล้ว แสดงบนเว็บทันที"); } })));
     scrollTo(0, 0);
   }
 
@@ -74,15 +81,18 @@
   }
 
   function draw() {
-    const pend = data.requests.filter(r => r.status === "pending").length, body = h("div");
+    const news = data.posts.filter(p => p.kind === "notice"), pend = data.requests.filter(r => r.status === "pending").length, body = h("div");
     const tb = (k, t) => h("button", { "aria-pressed": String(tab === k), onclick() { tab = k; draw(); } }, t);
     app.replaceChildren(h("div", { class: "wrap page" }, h("div", { class: "row", style: "justify-content:space-between;align-items:center" }, h("h1", null, "หลังบ้านแอดมิน"),
       h("div", { class: "row" }, h("button", { class: "btn small", onclick: csv }, "สำรองข้อมูล (CSV)"), h("button", { class: "btn small", async onclick() { await sb.auth.signOut(); login(); } }, "ออกจากระบบ"))),
-      h("div", { class: "tabs" }, tb("req", `คำขอปิดประกาศ (${pend})`), tb("posts", `ประกาศทั้งหมด (${data.posts.length})`)), body));
+      h("div", { class: "tabs" }, tb("req", `คำขอปิดประกาศ (${pend})`), tb("news", `แจ้งข่าว (${news.length})`), tb("posts", `ประกาศทั้งหมด (${data.posts.length})`)), body));
     if (tab === "req") {
       const list = data.requests.filter(r => !onlyPending || r.status === "pending");
       body.append(h("label", { class: "check", style: "margin-bottom:14px" }, h("input", { type: "checkbox", checked: !onlyPending, onchange(e) { onlyPending = !e.target.checked; draw(); } }), h("span", null, "แสดงคำขอที่ตรวจแล้วด้วย")),
         ...(list.length ? list.map(reqItem) : [h("div", { class: "empty" }, h("p", null, "ไม่มีคำขอที่รอตรวจ"))]));
+    } else if (tab === "news") {
+      body.append(h("div", { class: "row", style: "margin-bottom:14px" }, h("button", { class: "btn main", onclick: newNews }, "เพิ่มแจ้งข่าว")),
+        ...(news.length ? news.map(postItem) : [h("div", { class: "empty" }, h("p", null, "ยังไม่มีแจ้งข่าว"))]));
     } else {
       const holder = h("div"), i = h("input", { type: "search", value: q, placeholder: "ค้นหารหัส หัวข้อ ผู้แจ้ง หรือเบอร์", "aria-label": "ค้นหาประกาศ", oninput() { q = i.value; list(); } });
       const list = () => { const s = q.trim().toLowerCase(); holder.replaceChildren(...data.posts.filter(p => [p.code, p.title, p.reporter, p.contact, p.place].join(" ").toLowerCase().includes(s)).map(postItem)); };

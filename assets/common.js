@@ -12,7 +12,7 @@ const LF = (() => {
     RATE_LIMIT: "ทำรายการถี่เกินไป รอสักครู่แล้วลองใหม่", NO_CONSENT: "ต้องกดยินยอมให้แสดงช่องทางติดต่อก่อน จึงลงประกาศได้",
     BAD_IMAGE: "มีรูปที่อัปโหลดไม่สำเร็จ ลบรูปนั้นแล้วเพิ่มใหม่", TOO_MANY_IMAGES: "แนบรูปเกินจำนวนที่กำหนด", BAD_TIME: "วันเวลาอยู่ในอนาคต ตรวจอีกครั้ง",
     BAD_KEY: "ลิงก์แก้ไขนี้ใช้ไม่ได้ ติดต่อทีมงานเพื่อขอลิงก์ใหม่", NOT_FOUND: "ไม่พบประกาศนี้ หรือปิดไปแล้ว", NO_EVIDENCE: "แนบรูปหลักฐานอย่างน้อย 1 รูป",
-    NOT_ADMIN: "บัญชีนี้ยังไม่ได้รับสิทธิ์แอดมิน"
+    BAD_KIND: "แจ้งข่าวลงได้เฉพาะแอดมิน เข้าสู่ระบบแอดมินแล้วลองใหม่", NOT_ADMIN: "บัญชีนี้ยังไม่ได้รับสิทธิ์แอดมิน"
   };
   const errText = e => {
     const m = String(e && e.message || e || "");
@@ -143,7 +143,7 @@ const LF = (() => {
 
   // ฟอร์มประกาศ ใช้ทั้งลงใหม่ เจ้าของแก้ไข และแอดมินแก้ไข
   function postForm({ init = {}, isNew, submitText, onSave }) {
-    const v = { kind: "lost", category: "pet", ...init };
+    const v = { kind: "lost", category: "pet", ...init }, news = v.kind === "notice";
     const radios = (name, list, cur, on) => h("div", { class: "chips", role: "radiogroup" }, list.map(([k, t]) => h("label", null, h("input", { type: "radio", name, value: k, checked: k === cur, required: true, onchange: on }), h("span", null, t))));
     const inp = (name, a) => h("input", { name, type: "text", value: v[name] || "", ...a });
     const pics = shots(5, v.images || []);
@@ -170,12 +170,21 @@ const LF = (() => {
       navigator.geolocation.getCurrentPosition(p => { openMap(); drop(p.coords.latitude, p.coords.longitude); map.setView([lat, lng], 17); }, () => toast("หาตำแหน่งไม่ได้ แตะปักหมุดเองบนแผนที่ได้"));
     } }, "ใช้ตำแหน่งตอนนี้");
     const bClear = h("button", { type: "button", class: "btn small", hidden: lat == null, onclick() { lat = lng = null; if (mk) { mk.remove(); mk = null; } bClear.hidden = true; pinText.textContent = "ลบหมุดแล้ว"; } }, "ลบหมุด");
-    const consent = isNew && h("label", { class: "check" }, h("input", { type: "checkbox", name: "consent", required: true }),
+    const consent = isNew && !news && h("label", { class: "check" }, h("input", { type: "checkbox", name: "consent", required: true }),
       h("span", null, "ฉันยินยอมให้เว็บไซต์แสดงชื่อและช่องทางติดต่อนี้ต่อสาธารณะ เพื่อให้คนที่พบหรือเจ้าของติดต่อกลับได้ เมื่อปิดประกาศ ระบบจะหยุดแสดงช่องทางติดต่อ และฉันขอให้ทีมงานลบข้อมูลได้ทุกเมื่อ"));
     const go = h("button", { class: "btn main", type: "submit" }, submitText);
-    const f = h("form", { class: "f", onsubmit },
+    // แจ้งข่าว: ใช้เฉพาะหลังบ้านแอดมิน ฐานข้อมูลไม่รับจากคนทั่วไป
+    const newsForm = () => [
+      h("fieldset", null, h("legend", null, "แจ้งข่าวจากทีมงาน"),
+        fld("หัวข้อข่าว", inp("title", { required: true, minLength: 2, maxLength: 80 })),
+        h("label", { class: "fld" }, h("span", null, "รายละเอียด"), h("textarea", { name: "description", maxLength: 1500 }, v.description || ""), h("small", { class: "hint" }, "เบอร์โทร 9 ถึง 10 หลักที่พิมพ์ตรงนี้จะถูกซ่อนบนเว็บ ถ้าต้องการให้เห็นเบอร์ ให้ใส่ไว้ในรูป")),
+        h("div", { class: "fld" }, h("span", null, "รูปภาพ (ไม่เกิน 5 รูป)"), pics.el)),
+      h("fieldset", null, h("legend", null, "ที่ไหน เมื่อไร"),
+        h("div", { class: "two" }, fld("สถานที่", inp("place", { required: true, minLength: 2, maxLength: 160 })), fld("แขวง", h("select", { name: "area" }, opts(AREAS, v.area, "ไม่ระบุ")))),
+        h("label", { class: "fld" }, h("span", null, "วันและเวลา"), when, timeText))];
+    const f = h("form", { class: "f", onsubmit }, ...(news ? newsForm() : [
       h("fieldset", null, h("legend", null, "เรื่องที่แจ้ง"),
-        v.kind === "notice" ? h("div", null, h("input", { type: "hidden", name: "kind", value: "notice" }), "แจ้งข่าวจากทีมงาน") : radios("kind", [["lost", "ฉันทำหาย"], ["found", "ฉันพบเจอ"]], v.kind, sync),
+        radios("kind", [["lost", "ฉันทำหาย"], ["found", "ฉันพบเจอ"]], v.kind, sync),
         h("div", { class: "fld" }, h("span", null, "ประเภท"), radios("category", Object.entries(CATS), v.category, sync))),
       h("fieldset", null, h("legend", null, "ลักษณะ"),
         fld("หัวข้อประกาศ", inp("title", { required: true, minLength: 2, maxLength: 80, placeholder: "เช่น แมวขาวดำปลอกคอแดง" })),
@@ -190,9 +199,10 @@ const LF = (() => {
         h("label", { class: "fld" }, h("span", null, "วันและเวลา"), when, timeText)),
       h("fieldset", null, h("legend", null, "ติดต่อกลับ"),
         h("div", { class: "two" }, fld("ชื่อผู้แจ้ง", inp("reporter", { required: true, maxLength: 80, autocomplete: "name" })),
-          fld("ช่องทางติดต่อ", inp("contact", { required: true, minLength: 3, maxLength: 200, placeholder: "เบอร์โทร ไลน์ไอดี หรือเฟซบุ๊ก" }), "คนอื่นต้องกดดูก่อน จึงจะเห็น")), consent),
+          fld("ช่องทางติดต่อ", inp("contact", { required: true, minLength: 3, maxLength: 200, placeholder: "เบอร์โทร ไลน์ไอดี หรือเฟซบุ๊ก" }), "คนอื่นต้องกดดูก่อน จึงจะเห็น")), consent)]),
       err, go);
     function sync() {
+      if (news) return;
       const k = f.elements.kind.value, c = f.elements.category.value;
       petRow.hidden = c !== "pet"; docWarn.hidden = !(c === "document" || c === "wallet");
       descHint.textContent = k === "found" ? "เว้นจุดสังเกตไว้หนึ่งอย่างไม่ต้องบอก เพื่อใช้ถามยืนยันว่าเป็นเจ้าของจริง" : "ใส่เบอร์โทรในช่องติดต่อกลับ ไม่ต้องใส่ตรงนี้";
@@ -200,10 +210,10 @@ const LF = (() => {
     async function onsubmit(e) {
       e.preventDefault(); err.hidden = true; go.disabled = true; const t = go.textContent; go.textContent = "กำลังบันทึก…";
       try {
-        const g = n => f.elements[n].value.trim();
+        const g = n => (f.elements[n] ? f.elements[n].value : v[n] || "").trim();
         const p = { kind: g("kind"), category: g("category"), title: g("title"), description: g("description"), species: g("category") === "pet" ? g("species") : "", color: g("color"), marks: g("marks"),
           area: g("area"), place: g("place"), lat: lat ?? null, lng: lng ?? null, happened_at: fromLocal(when.value), reporter: g("reporter"), contact: g("contact"), images: await pics.save("posts") };
-        if (isNew) p.consent = f.elements.consent.checked;
+        if (isNew) p.consent = news || f.elements.consent.checked;
         await onSave(p);
       } catch (x) { err.textContent = errText(x); err.hidden = false; err.scrollIntoView({ block: "center" }); }
       finally { go.disabled = false; go.textContent = t; }
