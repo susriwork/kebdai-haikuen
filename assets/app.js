@@ -209,9 +209,9 @@
   function about() {
     app.replaceChildren(h("div", { class: "wrap narrow page" }, h("h1", null, "ติดต่อเรา"),
       h("section", { class: "box" }, h("h2", null, "ตลิ่งชันอยากอยู่ดี"), h("p", null, "กลุ่มที่ก่อตั้งขึ้นเพื่อแก้ไข ปรับปรุง และพัฒนาคุณภาพชีวิตในเขตตลิ่งชัน จุดเริ่มต้นจากประชาชนคนธรรมดาสองคน น้ำ - นนท์ จากเรื่องรอบบ้านไปสู่ระแวก ต่อไปรอบเขต"),
-        h("div", { class: "row" }, h("a", { class: "btn main", href: "https://www.facebook.com/LiveBetter.Talingchan", target: "_blank", rel: "noopener" }, ico("fb", 20), "เพจ Facebook"), h("a", { class: "btn", href: "https://www.facebook.com/groups/572073318207113", target: "_blank", rel: "noopener" }, ico("users", 20), "Community ทุกเรื่องสำหรับชาวตลิ่งชัน"))),
+        h("div", { class: "row" }, h("a", { class: "btn main", href: "https://www.facebook.com/LiveBetter.Talingchan", target: "_blank", rel: "noopener" }, ico("fb", 20), "เพจ Facebook"), h("a", { class: "btn", href: "https://www.facebook.com/groups/572073318207113", target: "_blank", rel: "noopener" }, ico("users", 20), "Community ทุกเรื่องสำหรับชาวตลิ่งชัน"), h("a", { class: "btn", href: "mailto:susri.work@gmail.com?subject=" + encodeURIComponent("ติดต่อเรื่องเว็บเก็บได้-ให้คืน") }, ico("mail", 20), "อีเมล susri.work@gmail.com"))),
       h("section", { class: "box" }, h("h2", null, "วิธีใช้"), h("p", null, "ลงประกาศได้โดยไม่ต้องสมัคร ระบบจะให้ลิงก์เจ้าของไว้แก้ไขหรือปิดประกาศ ถ้าทำลิงก์หาย ติดต่อทีมงานพร้อมรหัสประกาศเพื่อขอลิงก์ใหม่"), h("p", null, "คนอื่นแจ้งปิดประกาศแทนได้ โดยต้องแนบหลักฐานและรอแอดมินอนุมัติ")),
-      h("section", { class: "box" }, h("h2", null, "ข้อมูลส่วนตัว"), h("p", null, "เว็บเก็บชื่อ ช่องทางติดต่อ รูป และรายละเอียดที่ผู้แจ้งกรอก เพื่อให้คนติดต่อคืนของกันได้เท่านั้น ชื่อและช่องทางติดต่อแสดงเมื่อมีคนกดดู และหยุดแสดงเมื่อปิดประกาศ"), h("p", null, "หลักฐานการปิดประกาศเห็นเฉพาะแอดมิน ขอให้ลบข้อมูลของคุณได้ทางเพจด้านบน")),
+      h("section", { class: "box" }, h("h2", null, "ข้อมูลส่วนตัว"), h("p", null, "เว็บเก็บชื่อ ช่องทางติดต่อ รูป และรายละเอียดที่ผู้แจ้งกรอก เพื่อให้คนติดต่อคืนของกันได้เท่านั้น ชื่อและช่องทางติดต่อแสดงเมื่อมีคนกดดู และหยุดแสดงเมื่อปิดประกาศ"), h("p", null, "หลักฐานการปิดประกาศเห็นเฉพาะแอดมิน ขอให้ลบข้อมูลของคุณได้ทางเพจหรืออีเมลด้านบน")),
       h("p", { style: "margin-top:20px" }, h("a", { href: "admin.html" }, "สำหรับแอดมิน"))));
   }
 
