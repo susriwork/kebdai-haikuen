@@ -7,7 +7,7 @@ const LF = (() => {
   const CATS = { pet: "สัตว์เลี้ยง", key: "กุญแจ", wallet: "กระเป๋าและเงิน", document: "บัตรและเอกสาร", device: "มือถือและอุปกรณ์", clothing: "เสื้อผ้าและเครื่องประดับ", vehicle: "รถและจักรยาน", other: "อื่น ๆ" };
   const SPECIES = ["สุนัข", "แมว", "นก", "กระต่าย", "อื่น ๆ"];
   const AREAS = ["คลองชักพระ", "ตลิ่งชัน", "ฉิมพลี", "บางพรม", "บางระมาด", "บางเชือกหนัง", "พื้นที่ใกล้เคียง"];
-  const KIND = { lost: "ตามหา", found: "พบเจอ" };
+  const KIND = { lost: "ตามหา", found: "พบเจอ", notice: "แจ้งข่าว" };
   const ERR = {
     RATE_LIMIT: "ทำรายการถี่เกินไป รอสักครู่แล้วลองใหม่", NO_CONSENT: "ต้องกดยินยอมให้แสดงช่องทางติดต่อก่อน จึงลงประกาศได้",
     BAD_IMAGE: "มีรูปที่อัปโหลดไม่สำเร็จ ลบรูปนั้นแล้วเพิ่มใหม่", TOO_MANY_IMAGES: "แนบรูปเกินจำนวนที่กำหนด", BAD_TIME: "วันเวลาอยู่ในอนาคต ตรวจอีกครั้ง",
@@ -36,6 +36,10 @@ const LF = (() => {
     for (const c of kids.flat(9)) if (c != null && c !== false) el.append(c);
     return el;
   }
+
+  const ico = (n, size = 16, cls) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS(s.namespaceURI, "path"), [vb, d] = LF_ICONS[n];
+    const [, , w, ht] = vb.split(" ").map(Number); s.setAttribute("viewBox", vb); s.setAttribute("height", size); s.setAttribute("width", Math.round(size * w / ht)); s.setAttribute("aria-hidden", "true"); s.setAttribute("fill", "currentColor"); if (cls) s.setAttribute("class", cls); p.setAttribute("d", d); s.append(p); return s; };
+  for (const a of document.querySelectorAll("[data-ico]")) a.prepend(ico(a.dataset.ico, 15));
 
   const TZ = "Asia/Bangkok";
   const fDate = d => new Date(d).toLocaleDateString("th-TH-u-ca-buddhist", { timeZone: TZ, day: "numeric", month: "short", year: "numeric" });
@@ -171,7 +175,7 @@ const LF = (() => {
     const go = h("button", { class: "btn main", type: "submit" }, submitText);
     const f = h("form", { class: "f", onsubmit },
       h("fieldset", null, h("legend", null, "เรื่องที่แจ้ง"),
-        radios("kind", [["lost", "ฉันทำหาย"], ["found", "ฉันพบเจอ"]], v.kind, sync),
+        v.kind === "notice" ? h("div", null, h("input", { type: "hidden", name: "kind", value: "notice" }), "แจ้งข่าวจากทีมงาน") : radios("kind", [["lost", "ฉันทำหาย"], ["found", "ฉันพบเจอ"]], v.kind, sync),
         h("div", { class: "fld" }, h("span", null, "ประเภท"), radios("category", Object.entries(CATS), v.category, sync))),
       h("fieldset", null, h("legend", null, "ลักษณะ"),
         fld("หัวข้อประกาศ", inp("title", { required: true, minLength: 2, maxLength: 80, placeholder: "เช่น แมวขาวดำปลอกคอแดง" })),
@@ -208,5 +212,5 @@ const LF = (() => {
     return f;
   }
 
-  return { cfg, sb, ready, CATS, SPECIES, AREAS, KIND, errText, h, fDate, fDT, imgURL, rpc, toast, copy, store, shots, fld, opts, makeMap, icon, postForm };
+  return { ico, cfg, sb, ready, CATS, SPECIES, AREAS, KIND, errText, h, fDate, fDT, imgURL, rpc, toast, copy, store, shots, fld, opts, makeMap, icon, postForm };
 })();

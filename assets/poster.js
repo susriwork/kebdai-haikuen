@@ -3,9 +3,9 @@
 async function drawPoster(canvas, p, { url, contact }) {
   const W = 1080, H = 1350, g = canvas.getContext("2d");
   canvas.width = W; canvas.height = H;
-  const D = "Kanit, sans-serif", B = "Sarabun, sans-serif", lost = p.kind === "lost";
-  const navy = "#12305a", ink = "#0f2340", muted = "#4d5f78", band = lost ? "#ffc91f" : "#1c6b47", onBand = lost ? ink : "#fff";
-  await Promise.all(["700 40px Kanit", "500 40px Kanit", "400 40px Sarabun", "700 40px Sarabun"].map(f => document.fonts.load(f, "กขตaA0")));
+  const D = "Sarabun, sans-serif", B = "Sarabun, sans-serif", lost = p.kind === "lost";
+  const navy = "#065f46", ink = "#1f2937", muted = "#4b5563", band = lost ? ["#ea580c", "#c2410c"] : ["#0ea271", "#047857"], onBand = "#fff";
+  await Promise.all(["600 40px Sarabun", "400 40px Sarabun", "700 40px Sarabun"].map(f => document.fonts.load(f, "กขตaA0")));
   const load = (src, cors) => new Promise(ok => { const i = new Image(); if (cors) i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
   const words = s => window.Intl && Intl.Segmenter ? [...new Intl.Segmenter("th", { granularity: "word" }).segment(s)].map(x => x.segment) : s.match(/[฀-๿]|[^฀-๿]+/g) || [];
   const glyphs = s => window.Intl && Intl.Segmenter ? [...new Intl.Segmenter("th", { granularity: "grapheme" }).segment(s)].map(x => x.segment) : [...s];
@@ -21,10 +21,10 @@ async function drawPoster(canvas, p, { url, contact }) {
   const text = (s, x, y, font, color) => { g.font = font; g.fillStyle = color; g.fillText(s, x, y); };
   g.textBaseline = "alphabetic"; g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
 
-  g.fillStyle = band; g.fillRect(0, 0, W, 190);
+  const bg = g.createLinearGradient(0, 0, W, 190); bg.addColorStop(0, band[0]); bg.addColorStop(1, band[1]); g.fillStyle = bg; g.fillRect(0, 0, W, 190);
   text(lost ? "ตามหา" : "พบเจอ", 54, 140, `700 118px ${D}`, onBand);
   g.textAlign = "right";
-  text(LF.CATS[p.category], W - 54, 92, `500 40px ${D}`, onBand);
+  text(LF.CATS[p.category], W - 54, 92, `600 40px ${D}`, onBand);
   text(lost ? "ใครเห็นช่วยแจ้งด้วย" : "ใครเป็นเจ้าของติดต่อได้เลย", W - 54, 146, `400 36px ${B}`, onBand);
   g.textAlign = "left";
 
@@ -36,16 +36,16 @@ async function drawPoster(canvas, p, { url, contact }) {
   const need = 76 + t.length * 72 + body.reduce((n, r) => n + r[1].length, 0) * 50 - 14;
 
   const py = 190, ph = Math.max(470, Math.min(700, 1108 - 190 - need)), im = p.images[0] && await load(LF.imgURL(p.images[0]), true);
-  g.fillStyle = "#d5dee6"; g.fillRect(0, py, W, ph);
+  g.fillStyle = "#e5ece9"; g.fillRect(0, py, W, ph);
   if (im) {
     g.save(); g.beginPath(); g.rect(0, py, W, ph); g.clip();
     // พื้นหลังเบลอแบบย่อแล้วขยาย ใช้ได้ทุกเบราว์เซอร์
     const s = document.createElement("canvas"); s.width = 27; s.height = 14; const k = Math.max(27 / im.width, 14 / im.height);
     s.getContext("2d").drawImage(im, (27 - im.width * k) / 2, (14 - im.height * k) / 2, im.width * k, im.height * k);
-    g.imageSmoothingQuality = "high"; g.drawImage(s, 0, py, W, ph); g.fillStyle = "#0f234055"; g.fillRect(0, py, W, ph);
+    g.imageSmoothingQuality = "high"; g.drawImage(s, 0, py, W, ph); g.fillStyle = "#1f293755"; g.fillRect(0, py, W, ph);
     const r = Math.min(W / im.width, ph / im.height), w = im.width * r, hh = im.height * r;
     g.drawImage(im, (W - w) / 2, py + (ph - hh) / 2, w, hh); g.restore();
-  } else { g.textAlign = "center"; text("ไม่มีรูปภาพ", W / 2, py + ph / 2 + 16, `500 48px ${D}`, muted); g.textAlign = "left"; }
+  } else { g.textAlign = "center"; text("ไม่มีรูปภาพ", W / 2, py + ph / 2 + 16, `600 48px ${D}`, muted); g.textAlign = "left"; }
 
   let y = py + ph + 76;
   for (const l of t) { text(l, 54, y, `700 58px ${D}`, ink); y += 72; }
@@ -56,8 +56,8 @@ async function drawPoster(canvas, p, { url, contact }) {
   }
 
   const cy = 1108;
-  g.strokeStyle = "#8496a9"; g.lineWidth = 4; g.setLineDash([18, 12]); g.beginPath(); g.moveTo(0, cy); g.lineTo(W, cy); g.stroke(); g.setLineDash([]);
-  g.fillStyle = "#e6edf2"; g.fillRect(0, cy + 2, W, H - cy);
+  g.strokeStyle = "#8a9a93"; g.lineWidth = 4; g.setLineDash([18, 12]); g.beginPath(); g.moveTo(0, cy); g.lineTo(W, cy); g.stroke(); g.setLineDash([]);
+  g.fillStyle = "#ecfdf5"; g.fillRect(0, cy + 2, W, H - cy);
   const q = qrcode(0, "M"); q.addData(url); q.make();
   const n = q.getModuleCount(), box = 210, quiet = 4, cell = Math.floor(box / (n + quiet * 2)), qs = cell * (n + quiet * 2), qx = 54, qy = cy + 2 + (H - cy - 2 - qs) / 2;
   g.fillStyle = "#fff"; g.fillRect(qx, qy, qs, qs); g.fillStyle = "#000";

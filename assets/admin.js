@@ -51,7 +51,7 @@
         out.replaceChildren(h("p", { class: "hint" }, "ส่งลิงก์นี้ให้เจ้าของประกาศเท่านั้น ลิงก์เก่าใช้ไม่ได้แล้ว"), h("div", { class: "link" }, i, h("button", { class: "btn small", onclick: () => copy(u, i) }, "คัดลอก"))); } catch (e) { toast(errText(e)); }
     }
     return h("article", { class: "item" }, h("div", { class: "head" }, p.images[0] && h("img", { src: imgURL(p.images[0], true), alt: "" }), h("div", null,
-      h("span", { class: "tag " + (p.kind === "lost" ? "l" : "g") }, KIND[p.kind]), h("span", { class: "tag" }, CATS[p.category]), p.status === "returned" && h("span", { class: "tag" }, "ได้คืนแล้ว"), p.hidden && h("span", { class: "tag r" }, "ซ่อนอยู่"),
+      h("span", { class: "tag " + (p.kind === "lost" ? "l" : p.kind === "found" ? "g" : "") }, KIND[p.kind]), p.sample && h("span", { class: "tag" }, "ตัวอย่าง"), p.kind !== "notice" && h("span", { class: "tag" }, CATS[p.category]), p.status === "returned" && h("span", { class: "tag" }, "ได้คืนแล้ว"), p.hidden && h("span", { class: "tag r" }, "ซ่อนอยู่"),
       h("h3", null, h("a", { href: `./?p=${p.code}`, target: "_blank" }, `${p.title} (${p.code})`)), h("p", { class: "hint" }, `${p.place} / ${fDT(p.happened_at)}`), h("p", null, `${p.reporter}: ${p.contact}`))),
       h("div", { class: "row" }, h("button", { class: "btn small", onclick: () => editPost(p) }, "แก้ไข"),
         h("button", { class: "btn small", onclick: () => set({ p_hidden: !p.hidden }, p.hidden ? "แสดงประกาศแล้ว" : "ซ่อนประกาศแล้ว") }, p.hidden ? "แสดงบนเว็บ" : "ซ่อนจากเว็บ"),

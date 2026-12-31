@@ -1,6 +1,6 @@
 "use strict";
 (() => {
-  const { h, KIND, CATS, AREAS, imgURL, fDT, fDate, rpc, errText, toast, copy, store, fld, opts } = LF;
+  const { h, ico, KIND, CATS, AREAS, imgURL, fDT, fDate, rpc, errText, toast, copy, store, fld, opts } = LF;
   const app = document.getElementById("app");
   let posts = null, shown = 24;
   const F = { q: "", kind: "", cat: "", area: "", days: "", status: "open" };
@@ -20,8 +20,10 @@
   const A = (href, attrs, ...k) => h("a", { href, "data-go": "", ...attrs }, ...k);
   const load = async force => { if (!posts || force) posts = await rpc("list_posts"); return posts; };
 
-  const cls = p => p.status === "returned" ? "is-returned" : p.kind === "found" ? "is-found" : "";
-  const bandText = p => p.status === "returned" ? "ได้คืนแล้ว" : KIND[p.kind];
+  const cls = p => p.kind === "notice" ? "is-notice" : p.status === "returned" ? "is-returned" : p.kind === "found" ? "is-found" : "";
+  const kindIcon = p => p.kind === "notice" ? "news" : p.status === "returned" ? "check" : p.kind === "lost" ? "search" : "eye";
+  const real = p => p.kind !== "notice" && !p.sample;
+  const bandText = p => p.kind === "notice" ? KIND.notice : p.status === "returned" ? "ได้คืนแล้ว" : KIND[p.kind];
   const areaText = a => !a ? "" : a === "พื้นที่ใกล้เคียง" ? a : "แขวง" + a;
 
   function photo(p, i, thumb) {
@@ -31,10 +33,10 @@
       h("img", { class: "pic", src: imgURL(src, thumb), alt: p.title, loading: thumb ? "lazy" : "eager" }), thumb && p.images.length > 1 && h("span", { class: "n" }, `${p.images.length} รูป`));
   }
   const card = p => A(`?p=${p.code}`, { class: `note ${cls(p)}` },
-    h("div", { class: "band" }, bandText(p), h("small", null, p.category === "pet" && p.species && p.species !== "อื่น ๆ" ? p.species : CATS[p.category])),
+    h("div", { class: "cap" }, h("span", { class: "pill" }, ico(kindIcon(p), 15), bandText(p)), p.sample && h("span", { class: "sample" }, "ตัวอย่าง"), h("small", null, "#" + p.code)),
     photo(p, 0, true),
     h("div", { class: "in" }, h("h3", null, p.title), p.description && h("p", { class: "d" }, p.description),
-      h("dl", { class: "facts" }, h("div", null, h("dt", null, "สถานที่"), h("dd", null, p.place)), h("div", null, h("dt", null, p.kind === "lost" ? "หายเมื่อ" : "พบเมื่อ"), h("dd", null, fDT(p.happened_at))))));
+      h("div", { class: "lines" }, h("span", null, ico("pin", 15, "pi"), p.place), h("span", null, ico("clock", 15, "ci"), (p.kind === "lost" ? "หายเมื่อ " : p.kind === "found" ? "พบเมื่อ " : "") + fDT(p.happened_at)))));
 
   function filtered() {
     const q = F.q.trim().toLowerCase().split(/\s+/).filter(Boolean), since = F.days ? Date.now() - F.days * 864e5 : 0;
@@ -49,7 +51,7 @@
 
   function home() {
     const out = h("div"), seg = h("div", { class: "seg", role: "group", "aria-label": "ประเภทประกาศ" });
-    const cnt = (k, s) => posts.filter(p => p.status === s && (!k || p.kind === k)).length;
+    const cnt = (k, s) => posts.filter(p => real(p) && p.status === s && (!k || p.kind === k)).length;
     function draw() {
       seg.replaceChildren(...[["", "ทั้งหมด"], ["lost", "ตามหา"], ["found", "พบเจอ"]].map(([k, t]) => h("button", { type: "button", "aria-pressed": String(F.kind === k), onclick() { F.kind = k; shown = 24; draw(); } }, t)));
       const r = filtered(), active = F.q || F.kind || F.cat || F.area || F.days || F.status !== "open";
@@ -63,9 +65,9 @@
     app.replaceChildren(
       h("section", { class: "hero" }, h("div", { class: "wrap" },
         h("div", null, h("h1", null, "เก็บได้-ให้คืน"), h("p", null, "พื้นที่กลางของคนตลิ่งชัน ไว้ประกาศของหาย สัตว์หาย และของที่เก็บได้ ลงประกาศได้เลย ไม่ต้องสมัครสมาชิก"),
-          h("p", null, `กำลังตามหา ${cnt("lost", "open")} / พบแล้วรอเจ้าของ ${cnt("found", "open")} / ได้คืนแล้ว ${cnt("", "returned")}`)),
-        h("div", { class: "acts" }, A("?new=lost", { class: "btn lost" }, "ฉันทำหาย", h("small", null, "ลงประกาศตามหา")), A("?new=found", { class: "btn found" }, "ฉันพบเจอ", h("small", null, "ลงประกาศหาเจ้าของ"))))),
-      h("div", { class: "wrap" }, h("div", { class: "tools" }, h("div", { class: "search" }, q), seg,
+          h("div", { class: "stats" }, h("span", { class: "o" }, ico("search", 18), "กำลังตามหา", h("b", null, cnt("lost", "open"))), h("span", null, ico("eye", 18), "พบแล้วรอเจ้าของ", h("b", null, cnt("found", "open"))), h("span", null, ico("check", 18), "ได้คืนแล้ว", h("b", null, cnt("", "returned"))))),
+        h("div", { class: "acts" }, A("?new=lost", { class: "btn lost" }, ico("search", 22), "ฉันทำหาย", h("small", null, "ลงประกาศตามหา")), A("?new=found", { class: "btn found" }, ico("eye", 22), "ฉันพบเจอ", h("small", null, "ลงประกาศหาเจ้าของ"))))),
+      h("div", { class: "wrap" }, h("div", { class: "tools" }, h("div", { class: "search" }, ico("search", 18), q), seg,
         h("div", { class: "filters" }, sel("cat", "ประเภทของ", Object.entries(CATS), "ทุกประเภท"), sel("area", "แขวง", AREAS, "ทุกพื้นที่"),
           sel("days", "ช่วงเวลา", [["7", "7 วันล่าสุด"], ["30", "30 วันล่าสุด"], ["365", "1 ปีล่าสุด"]], "ทุกช่วงเวลา"), sel("status", "สถานะ", [["open", "ยังไม่ได้คืน"], ["returned", "ได้คืนแล้ว"]], "ทุกสถานะ"))), out));
     draw();
@@ -73,11 +75,11 @@
 
   // จับคู่ประกาศหายกับพบ
   function matches(p) {
-    if (p.status !== "open") return [];
+    if (p.status !== "open" || !real(p)) return [];
     const col = s => (s || "").split(/[\s,และ/]+/).map(x => x.replace(/^สี/, "")).filter(x => x.length > 1);
     const km = (a, b) => { const r = Math.PI / 180, x = (b.lng - a.lng) * r * Math.cos((a.lat + b.lat) / 2 * r), y = (b.lat - a.lat) * r; return 6371 * Math.hypot(x, y); };
     return posts.map(o => {
-      if (o.code === p.code || o.kind === p.kind || o.category !== p.category || o.status !== "open") return null;
+      if (o.code === p.code || !real(o) || o.kind === p.kind || o.category !== p.category || o.status !== "open") return null;
       let s = 1; const why = [];
       if (p.category === "pet" && p.species && o.species) { if (p.species !== o.species) return null; s += 2; why.push(p.species + "เหมือนกัน"); }
       const L0 = p.kind === "lost" ? p : o, F0 = p.kind === "lost" ? o : p, gap = (new Date(F0.happened_at) - new Date(L0.happened_at)) / 864e5;
@@ -162,7 +164,7 @@
     show(0);
     const tear = h("div", { class: "tear" }), btn = h("button", { type: "button", async onclick() {
       btn.disabled = true;
-      try { const c = await rpc("get_contact", { p_code: p.code }); tear.replaceChildren(h("div", { class: "slip", role: "status" }, h("span", null, `ผู้แจ้ง: ${c.reporter}`), h("b", null, contactNodes(c.contact)), h("span", { class: "hint" }, "ก่อนโอนเงินหรือนัดรับ ให้ขอดูรูปหรือถามจุดสังเกตเพื่อยืนยันก่อน"))); }
+      try { const c = await rpc("get_contact", { p_code: p.code }); tear.replaceChildren(h("div", { class: "slip", role: "status" }, h("span", null, `ผู้แจ้ง: ${c.reporter}`), h("b", null, p.sample ? c.contact : contactNodes(c.contact)), h("span", { class: "hint" }, "ก่อนโอนเงินหรือนัดรับ ให้ขอดูรูปหรือถามจุดสังเกตเพื่อยืนยันก่อน"))); }
       catch (e) { btn.disabled = false; toast(errText(e)); }
     } }, h("span", null, "ดูช่องทางติดต่อ"));
     tear.append(btn);
@@ -176,13 +178,13 @@
       fresh && k && h("div", { style: "margin-bottom:20px" }, keyBox(p, k, true)),
       own && !fresh && h("section", { class: "box key", style: "margin:0 0 20px" }, h("h2", null, "นี่คือประกาศของคุณ"), h("div", { class: "row" },
         open ? h("button", { class: "btn found", onclick: () => setStatus(true) }, "ได้คืนแล้ว ปิดประกาศ") : h("button", { class: "btn", onclick: () => setStatus(false) }, "ยังไม่ได้คืน เปิดประกาศอีกครั้ง"), A(`?edit=${code}`, { class: "btn" }, "แก้ไขประกาศ"))),
-      h("article", { class: `poster ${cls(p)}` }, h("div", { class: "band" }, bandText(p), h("small", null, `รหัส ${p.code}`)),
-        h("div", { class: "cols" }, h("div", null, pic, th), h("div", { class: "txt" }, h("h1", null, p.title), p.description && h("p", { class: "desc" }, p.description),
-          h("dl", { class: "facts" }, row("ประเภท", CATS[p.category]), row("ชนิด", p.species), row("สี", p.color), row("จุดสังเกต", p.marks), row("สถานที่", p.place), row("พื้นที่", areaText(p.area)), row(p.kind === "lost" ? "หายเมื่อ" : "พบเมื่อ", fDT(p.happened_at)), row("ลงประกาศ", fDate(p.created_at)), !open && row("ได้คืนเมื่อ", fDate(p.closed_at))))),
-        open && tear),
+      h("article", { class: `poster ${cls(p)}` }, h("div", { class: "band" }, h("span", null, bandText(p)), p.sample && h("span", { class: "sample", style: "margin-right:auto" }, "ตัวอย่าง"), h("small", null, `รหัส ${p.code}`)),
+        h("div", { class: "cols" }, h("div", null, pic, th), h("div", { class: "txt" }, h("h1", null, p.title), p.sample && h("p", { class: "warn" }, "นี่คือประกาศตัวอย่าง ไม่ใช่ของหายจริง"), p.description && h("p", { class: "desc" }, p.description),
+          h("dl", { class: "facts" }, p.kind !== "notice" && row("ประเภท", CATS[p.category]), row("ชนิด", p.species), row("สี", p.color), row("จุดสังเกต", p.marks), row("สถานที่", p.place), row("พื้นที่", areaText(p.area)), row(p.kind === "lost" ? "หายเมื่อ" : p.kind === "found" ? "พบเมื่อ" : "วันที่", fDT(p.happened_at)), row("ลงประกาศ", fDate(p.created_at)), !open && row("ได้คืนเมื่อ", fDate(p.closed_at))))),
+        open && p.kind !== "notice" && tear),
       mapEl && h("section", { class: "box" }, h("h2", null, "จุดบนแผนที่"), mapEl, h("a", { href: `https://www.google.com/maps?q=${p.lat},${p.lng}`, target: "_blank", rel: "noopener" }, "เปิดใน Google Maps")),
-      open && infoBox(p, own && own.contact), matchBox(p),
-      open && !own && h("section", { class: "box" }, h("h2", null, "เรื่องนี้จบแล้วใช่ไหม"), h("p", null, "ถ้ารู้ว่าได้คืนแล้ว แจ้งพร้อมหลักฐานได้ แอดมินจะตรวจก่อนปิดประกาศ ถ้าคุณเป็นคนลงประกาศ ให้เปิดลิงก์เจ้าของที่ได้ตอนลงประกาศ"), h("div", null, bClose)),
+      open && p.kind !== "notice" && infoBox(p, own && own.contact), matchBox(p),
+      open && real(p) && !own && h("section", { class: "box" }, h("h2", null, "เรื่องนี้จบแล้วใช่ไหม"), h("p", null, "ถ้ารู้ว่าได้คืนแล้ว แจ้งพร้อมหลักฐานได้ แอดมินจะตรวจก่อนปิดประกาศ ถ้าคุณเป็นคนลงประกาศ ให้เปิดลิงก์เจ้าของที่ได้ตอนลงประกาศ"), h("div", null, bClose)),
       holder, own && !fresh && keyBox(p, k)));
     if (mapEl) L.marker([p.lat, p.lng], { icon: LF.icon() }).addTo(LF.makeMap(mapEl, p.lat, p.lng, true));
   }
@@ -207,9 +209,9 @@
   function about() {
     app.replaceChildren(h("div", { class: "wrap narrow page" }, h("h1", null, "ติดต่อเรา"),
       h("section", { class: "box" }, h("h2", null, "ตลิ่งชันอยากอยู่ดี"), h("p", null, "กลุ่มที่ก่อตั้งขึ้นเพื่อแก้ไข ปรับปรุง และพัฒนาคุณภาพชีวิตในเขตตลิ่งชัน จุดเริ่มต้นจากประชาชนคนธรรมดาสองคน น้ำ - นนท์ จากเรื่องรอบบ้านไปสู่ระแวก ต่อไปรอบเขต"),
-        h("div", { class: "row" }, h("a", { class: "btn main", href: "https://www.facebook.com/LiveBetter.Talingchan", target: "_blank", rel: "noopener" }, "เพจ Facebook"), h("a", { class: "btn", href: "mailto:susri.work@gmail.com" }, "ส่งอีเมล"))),
+        h("div", { class: "row" }, h("a", { class: "btn main", href: "https://www.facebook.com/LiveBetter.Talingchan", target: "_blank", rel: "noopener" }, ico("fb", 20), "เพจ Facebook"), h("a", { class: "btn", href: "https://www.facebook.com/groups/572073318207113", target: "_blank", rel: "noopener" }, ico("users", 20), "Community สำหรับชาวตลิ่งชัน"))),
       h("section", { class: "box" }, h("h2", null, "วิธีใช้"), h("p", null, "ลงประกาศได้โดยไม่ต้องสมัคร ระบบจะให้ลิงก์เจ้าของไว้แก้ไขหรือปิดประกาศ ถ้าทำลิงก์หาย ติดต่อทีมงานพร้อมรหัสประกาศเพื่อขอลิงก์ใหม่"), h("p", null, "คนอื่นแจ้งปิดประกาศแทนได้ โดยต้องแนบหลักฐานและรอแอดมินอนุมัติ")),
-      h("section", { class: "box" }, h("h2", null, "ข้อมูลส่วนตัว"), h("p", null, "เว็บเก็บชื่อ ช่องทางติดต่อ รูป และรายละเอียดที่ผู้แจ้งกรอก เพื่อให้คนติดต่อคืนของกันได้เท่านั้น ชื่อและช่องทางติดต่อแสดงเมื่อมีคนกดดู และหยุดแสดงเมื่อปิดประกาศ"), h("p", null, "หลักฐานการปิดประกาศเห็นเฉพาะแอดมิน ขอให้ลบข้อมูลของคุณได้ทางเพจหรืออีเมลด้านบน")),
+      h("section", { class: "box" }, h("h2", null, "ข้อมูลส่วนตัว"), h("p", null, "เว็บเก็บชื่อ ช่องทางติดต่อ รูป และรายละเอียดที่ผู้แจ้งกรอก เพื่อให้คนติดต่อคืนของกันได้เท่านั้น ชื่อและช่องทางติดต่อแสดงเมื่อมีคนกดดู และหยุดแสดงเมื่อปิดประกาศ"), h("p", null, "หลักฐานการปิดประกาศเห็นเฉพาะแอดมิน ขอให้ลบข้อมูลของคุณได้ทางเพจด้านบน")),
       h("p", { style: "margin-top:20px" }, h("a", { href: "admin.html" }, "สำหรับแอดมิน"))));
   }
 
