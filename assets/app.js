@@ -42,7 +42,8 @@
     const q = F.q.trim().toLowerCase().split(/\s+/).filter(Boolean), since = F.days ? Date.now() - F.days * 864e5 : 0;
     const syn = { หมา: "สุนัข", สุนัข: "หมา" };
     return posts.filter(p => {
-      if (F.kind && p.kind !== F.kind || F.cat && p.category !== F.cat || F.status && p.status !== F.status) return false;
+      if (F.kind === "news" ? real(p) : F.kind && !(real(p) && p.kind === F.kind)) return false;
+      if (F.cat && p.category !== F.cat || F.status && p.status !== F.status) return false;
       if (F.area && p.area !== F.area || since && new Date(p.happened_at) < since) return false;
       const t = [p.code, p.title, p.description, p.species, p.color, p.marks, p.place, p.area, CATS[p.category]].join(" ").toLowerCase();
       return q.every(w => t.includes(w) || syn[w] && t.includes(syn[w]));
@@ -52,8 +53,9 @@
   function home() {
     const out = h("div"), seg = h("div", { class: "seg", role: "group", "aria-label": "ประเภทประกาศ" });
     const cnt = (k, s) => posts.filter(p => real(p) && p.status === s && (!k || p.kind === k)).length;
+    const stat = (icon, label, n, kind, status, cl) => h("button", { type: "button", class: cl, onclick() { Object.assign(F, { q: "", cat: "", area: "", days: "", kind, status }); shown = 24; render(); document.querySelector(".seg").scrollIntoView({ block: "center" }); } }, ico(icon, 18), label, h("b", null, n));
     function draw() {
-      seg.replaceChildren(...[["", "ทั้งหมด"], ["lost", "ตามหา"], ["found", "พบเจอ"]].map(([k, t]) => h("button", { type: "button", "aria-pressed": String(F.kind === k), onclick() { F.kind = k; shown = 24; draw(); } }, t)));
+      seg.replaceChildren(...[["", "ทั้งหมด"], ["lost", "ตามหา"], ["found", "พบเจอ"], ["news", "แจ้งข่าว"]].map(([k, t]) => h("button", { type: "button", "aria-pressed": String(F.kind === k), onclick() { F.kind = k; shown = 24; draw(); } }, t)));
       const r = filtered(), active = F.q || F.kind || F.cat || F.area || F.days || F.status !== "open";
       const clear = active && h("button", { type: "button", class: "btn small", onclick() { Object.assign(F, { q: "", kind: "", cat: "", area: "", days: "", status: "open" }); render(); } }, "ล้างตัวกรอง");
       out.replaceChildren(h("div", { class: "count" }, h("span", { role: "status" }, `${r.length} ประกาศ เรียงจากใหม่ไปเก่า`), clear),
@@ -65,7 +67,8 @@
     app.replaceChildren(
       h("section", { class: "hero" }, h("div", { class: "wrap" },
         h("div", null, h("h1", null, "เก็บได้-ให้คืน"), h("p", null, "พื้นที่กลางของคนตลิ่งชัน ไว้ประกาศของหาย สัตว์หาย และของที่เก็บได้ ลงประกาศได้เลย ไม่ต้องสมัครสมาชิก"),
-          h("div", { class: "stats" }, h("span", { class: "o" }, ico("search", 18), "กำลังตามหา", h("b", null, cnt("lost", "open"))), h("span", null, ico("eye", 18), "พบแล้วรอเจ้าของ", h("b", null, cnt("found", "open"))), h("span", null, ico("check", 18), "ได้คืนแล้ว", h("b", null, cnt("", "returned"))))),
+          h("div", { class: "stats" }, stat("search", "กำลังตามหา", cnt("lost", "open"), "lost", "open", "o"), stat("eye", "พบแล้วรอเจ้าของ", cnt("found", "open"), "found", "open"),
+            stat("check", "ได้คืนแล้ว", cnt("", "returned"), "", "returned"), stat("news", "แจ้งข่าว", posts.filter(p => !real(p)).length, "news", "", "b"))),
         h("div", { class: "acts" }, A("?new=lost", { class: "btn lost" }, ico("search", 22), "ฉันทำหาย", h("small", null, "ลงประกาศตามหา")), A("?new=found", { class: "btn found" }, ico("eye", 22), "ฉันพบเจอ", h("small", null, "ลงประกาศหาเจ้าของ"))))),
       h("div", { class: "wrap" }, h("div", { class: "tools" }, h("div", { class: "search" }, ico("search", 18), q), seg,
         h("div", { class: "filters" }, sel("cat", "ประเภทของ", Object.entries(CATS), "ทุกประเภท"), sel("area", "แขวง", AREAS, "ทุกพื้นที่"),

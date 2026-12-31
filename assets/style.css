@@ -52,10 +52,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hero p{max-width:52ch;margin-top:8px;color:var(--muted)}
 .hero .acts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .hero .acts .btn{min-height:104px;min-width:190px;flex-direction:column;font-size:21px;font-weight:700;gap:2px}
-.stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
-.stats span{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;box-shadow:var(--sh);padding:8px 14px;color:var(--muted)}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.stats button{border:0;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:7px;background:#fff;border-radius:12px;box-shadow:var(--sh);padding:8px 12px;color:var(--muted);white-space:nowrap}
 .stats b{font-size:22px;line-height:1.2;color:var(--ink)}
-.stats svg{color:var(--green)}.stats .o svg{color:#ea580c}
+.stats svg{color:var(--green)}.stats .o svg{color:#ea580c}.stats .b svg{color:#1d4ed8}.stats button:hover{color:var(--ink);background:var(--green-soft)}
 .hero .acts small{font:400 15px/1.4 var(--body)}
 
 .tools{padding-block:24px 8px;display:grid;gap:14px}
@@ -186,4 +186,5 @@ footer a{color:#fff}
   form.f,.box,.poster .txt{padding:18px 16px}
   .tear button span{font-size:19px;padding:13px 18px}
   .link{flex-direction:column}
+  .stats{display:grid;grid-template-columns:auto auto;justify-content:stretch}.stats button{padding:8px 10px;font-size:16px}.stats b{margin-left:auto}
 }
