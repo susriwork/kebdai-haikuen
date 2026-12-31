@@ -1,0 +1,21 @@
+name: keepalive
+on:
+  schedule: [{ cron: "17 20 * * *" }]
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ping database
+        run: |
+          URL=$(grep -oP 'url: "\K[^"]+' config.js); KEY=$(grep -oP 'key: "\K[^"]+' config.js)
+          curl --fail --silent --show-error --retry 3 -X POST "$URL/rest/v1/rpc/list_posts" -H "apikey: $KEY" -H "content-type: application/json" -d '{}' -o /dev/null
+      - name: keep schedule enabled
+        run: |
+          if [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt 3888000 ]; then
+            date -u +%F > .github/last-ping
+            git config user.name keepalive; git config user.email keepalive@users.noreply.github.com
+            git add .github/last-ping; git commit -m keepalive; git push
+          fi
