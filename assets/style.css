@@ -156,6 +156,7 @@ form.f legend{font:700 21px/1.4 var(--display);padding:0;margin-bottom:8px}
 footer{background:#1f2937;color:#fff}
 footer .wrap{padding-block:26px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
 footer a{color:#fff}
+.ask{position:fixed;left:16px;right:16px;bottom:16px;max-width:720px;margin-inline:auto;z-index:1500;background:var(--paper);border:2px solid var(--green);border-radius:18px;box-shadow:var(--sh);padding:14px 16px;display:grid;gap:10px}.ask p{margin:0;font-size:16px;line-height:1.5}.ask .btn{min-height:44px;padding:6px 12px}.ask .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.asking{padding-bottom:180px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:8px;z-index:2000;max-width:calc(100vw - 32px)}
 
 .tabs{display:flex;gap:4px;border-bottom:2px solid var(--navy);margin-block:18px;flex-wrap:wrap}

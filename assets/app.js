@@ -2,11 +2,12 @@
 (() => {
   const { h, ico, KIND, CATS, AREAS, imgURL, fDT, fDate, rpc, errText, toast, copy, store, fld, opts } = LF;
   const app = document.getElementById("app");
+  const stats = window.LFStats || { view() {} };
   let posts = null, shown = 24;
   const F = { q: "", kind: "", cat: "", area: "", days: "", status: "open" };
 
   const base = () => LF.cfg.site && location.origin === new URL(LF.cfg.site).origin ? LF.cfg.site : location.origin + location.pathname;
-  const link = code => `${base()}?p=${encodeURIComponent(code)}`;
+  const link = (code, from) => `${base()}?p=${encodeURIComponent(code)}${from ? "&s=" + from : ""}`;
   const keys = () => store.get("keys", {});
   const saveKey = (c, k) => { const o = keys(); o[c] = k; store.set("keys", o); };
   const dropKey = c => { const o = keys(); delete o[c]; store.set("keys", o); };
@@ -111,21 +112,21 @@
     let contact = contactText || "", job;
     async function draw() {
       try { if (chk.checked && !contact) contact = (await rpc("get_contact", { p_code: p.code })).contact; } catch (e) { chk.checked = false; toast(errText(e)); }
-      await drawPoster(cv, p, { url: link(p.code), contact: chk.checked ? contact : "" });
+      await drawPoster(cv, p, { url: link(p.code, "qr"), contact: chk.checked ? contact : "" });
     }
     const blob = async () => { await job; return new Promise((ok, no) => { try { cv.toBlob(b => b ? ok(b) : no(new Error("สร้างรูปไม่สำเร็จ")), "image/png"); } catch (e) { no(e); } }); };
     const name = `เก็บได้-ให้คืน-${p.code}.png`;
     const save = async () => { try { const u = URL.createObjectURL(await blob()); h("a", { href: u, download: name }).click(); setTimeout(() => URL.revokeObjectURL(u), 9e3); } catch (e) { toast(errText(e)); } };
     const share = async () => { try { await navigator.share({ files: [new File([await blob()], name, { type: "image/png" })], text: `${KIND[p.kind]}: ${p.title}\n${link(p.code)}` }); } catch (e) { if (e.name !== "AbortError") save(); } };
     let can = false; try { can = navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.png", { type: "image/png" })] }); } catch {}
-    const u = encodeURIComponent(link(p.code)), L = h("input", { readOnly: true, value: link(p.code), "aria-label": "ลิงก์ประกาศ" });
+    const u = s => encodeURIComponent(link(p.code, s)), L = h("input", { readOnly: true, value: link(p.code), "aria-label": "ลิงก์ประกาศ" });
     job = draw();
     return h("section", { class: "box" }, h("h2", null, "รูปสำหรับโพสต์ตามโซเชียล"),
       h("div", { class: "info" }, cv, h("div", { class: "side" }, h("p", null, "เซฟรูปนี้ไปโพสต์ได้เลย คนที่เห็นสแกน QR แล้วเข้ามาดูประกาศเต็มและช่องทางติดต่อ"),
         h("label", { class: "check" }, chk, h("span", null, "ใส่ช่องทางติดต่อลงในรูปด้วย")),
         h("div", { class: "row" }, h("button", { class: "btn main", onclick: save }, "เซฟรูป"), can && h("button", { class: "btn", onclick: share }, "แชร์รูป")),
         h("div", { class: "link" }, L, h("button", { class: "btn small", onclick: () => copy(link(p.code), L) }, "คัดลอกลิงก์")),
-        h("div", { class: "row" }, h("a", { class: "btn small", target: "_blank", rel: "noopener", href: `https://social-plugins.line.me/lineit/share?url=${u}` }, "ส่งลิงก์ใน LINE"), h("a", { class: "btn small", target: "_blank", rel: "noopener", href: `https://www.facebook.com/sharer/sharer.php?u=${u}` }, "แชร์ลิงก์ใน Facebook")))));
+        h("div", { class: "row" }, h("a", { class: "btn small", target: "_blank", rel: "noopener", href: `https://social-plugins.line.me/lineit/share?url=${u("line")}` }, "ส่งลิงก์ใน LINE"), h("a", { class: "btn small", target: "_blank", rel: "noopener", href: `https://www.facebook.com/sharer/sharer.php?u=${u("fb")}` }, "แชร์ลิงก์ใน Facebook")))));
   }
 
   function closeForm(p) {
@@ -196,7 +197,7 @@
     const pageTitle = h("h1", null, "ลงประกาศ");
     app.replaceChildren(h("div", { class: "wrap narrow page" }, A("./", { class: "back" }, "กลับไปดูประกาศทั้งหมด"), h("div", { style: "margin-bottom:16px" }, pageTitle),
       LF.postForm({ isNew: true, init: { kind: kind === "found" ? "found" : "lost" }, submitText: "ลงประกาศ", async onSave(p) {
-        const r = await rpc("create_post", { p }); saveKey(r.code, r.key); await load(true); history.pushState(null, "", `?p=${r.code}`); await detail(r.code, true); scrollTo(0, 0);
+        const r = await rpc("create_post", { p }); saveKey(r.code, r.key); await load(true); history.pushState(null, "", `?p=${r.code}`); await detail(r.code, true); stats.view(); scrollTo(0, 0);
       } })));
   }
   async function edit(code) {
@@ -214,11 +215,14 @@
       h("section", { class: "box" }, h("h2", null, "ตลิ่งชันอยากอยู่ดี"), h("p", null, "กลุ่มที่ก่อตั้งขึ้นเพื่อแก้ไข ปรับปรุง และพัฒนาคุณภาพชีวิตในเขตตลิ่งชัน จุดเริ่มต้นจากประชาชนคนธรรมดาสองคน น้ำ - นนท์ จากเรื่องรอบบ้านไปสู่ระแวก ต่อไปรอบเขต"),
         h("div", { class: "row" }, h("a", { class: "btn main", href: "https://www.facebook.com/LiveBetter.Talingchan", target: "_blank", rel: "noopener" }, ico("fb", 20), "เพจ Facebook"), h("a", { class: "btn", href: "https://www.facebook.com/groups/572073318207113", target: "_blank", rel: "noopener" }, ico("users", 20), "Community ทุกเรื่องสำหรับชาวตลิ่งชัน"), h("a", { class: "btn", href: "mailto:susri.work@gmail.com?subject=" + encodeURIComponent("ติดต่อเรื่องเว็บเก็บได้-ให้คืน") }, ico("mail", 20), "อีเมล susri.work@gmail.com"))),
       h("section", { class: "box" }, h("h2", null, "วิธีใช้"), h("p", null, "ลงประกาศได้โดยไม่ต้องสมัคร ระบบจะให้ลิงก์เจ้าของไว้แก้ไขหรือปิดประกาศ ถ้าทำลิงก์หาย ติดต่อทีมงานพร้อมรหัสประกาศเพื่อขอลิงก์ใหม่"), h("p", null, "คนอื่นแจ้งปิดประกาศแทนได้ โดยต้องแนบหลักฐานและรอแอดมินอนุมัติ")),
-      h("section", { class: "box" }, h("h2", null, "ข้อมูลส่วนตัว"), h("p", null, "เว็บเก็บชื่อ ช่องทางติดต่อ รูป และรายละเอียดที่ผู้แจ้งกรอก เพื่อให้คนติดต่อคืนของกันได้เท่านั้น ชื่อและช่องทางติดต่อแสดงเมื่อมีคนกดดู และหยุดแสดงเมื่อปิดประกาศ"), h("p", null, "หลักฐานการปิดประกาศเห็นเฉพาะแอดมิน ขอให้ลบข้อมูลของคุณได้ทางเพจหรืออีเมลด้านบน")),
+      h("section", { class: "box" }, h("h2", null, "ข้อมูลส่วนตัว"), h("p", null, "เว็บเก็บชื่อ ช่องทางติดต่อ รูป และรายละเอียดที่ผู้แจ้งกรอก เพื่อให้คนติดต่อคืนของกันได้เท่านั้น ชื่อและช่องทางติดต่อแสดงเมื่อมีคนกดดู และหยุดแสดงเมื่อปิดประกาศ"), h("p", null, "หลักฐานการปิดประกาศเห็นเฉพาะแอดมิน ขอให้ลบข้อมูลของคุณได้ทางเพจหรืออีเมลด้านบน"),
+        stats.enabled && h("p", null, "ถ้าคุณกดยินยอม เว็บจะใช้คุกกี้ของ Google Analytics นับผู้เข้าชม ข้อมูลที่ส่งให้ Google คือหน้าที่เปิด เวลา ที่มาของการเข้าชม พื้นที่โดยประมาณ และรุ่นเครื่อง ไม่มีชื่อหรือช่องทางติดต่อที่กรอกในประกาศ และไม่ได้ใช้เพื่อโฆษณา"),
+        stats.enabled && h("div", { class: "row" }, h("button", { class: "btn small", onclick: stats.ask }, "เปลี่ยนการยินยอมเรื่องคุกกี้"))),
       h("p", { style: "margin-top:20px" }, h("a", { href: "admin.html" }, "สำหรับแอดมิน"))));
   }
 
-  async function render() {
+  async function render() { await page(); stats.view(); }
+  async function page() {
     const s = new URLSearchParams(location.search);
     document.title = "เก็บได้-ให้คืน | ตลิ่งชันอยากอยู่ดี";
     for (const a of document.querySelectorAll(".top nav a")) a.toggleAttribute("aria-current", a.getAttribute("href") === (location.search || "./"));
