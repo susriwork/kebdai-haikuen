@@ -20,6 +20,9 @@ window.LFStats = (() => {
     const s = new URLSearchParams(location.search), k = ["about", "new", "edit", "mine"].find(x => s.has(x)), p = (s.get("p") || "").toUpperCase();
     return site.origin + path + (k ? "?" + k : /^[A-Z0-9]{3,12}$/.test(p) ? "?p=" + p : "");
   }
+  // รายงานของ Google แยกหน้าตามชื่อ จึงตั้งชื่อหน้าย่อยให้ต่างกัน
+  const NAMES = { about: "ติดต่อเรา", new: "ลงประกาศ", edit: "แก้ไขประกาศ", mine: "ประกาศของฉัน" };
+  function pageName(to) { const k = to.split("?")[1]; return NAMES[k] || (k ? document.title.replace(/ \| เก็บได้-ให้คืน$/, "") : "หน้าแรก"); }
   function start() {
     window["ga-disable-" + id] = false;
     if (on) return gtag("consent", "update", consent("granted"));
@@ -40,7 +43,7 @@ window.LFStats = (() => {
     start();
     const to = address();
     if (to === last) return;
-    gtag("event", "page_view", { page_location: to, page_title: document.title, ...(last && { page_referrer: last }) });
+    gtag("event", "page_view", { page_location: to, page_title: pageName(to), ...(last && { page_referrer: last }) });
     last = to;
   }
   function choose(v) { store.set("stats", v); box.remove(); box = null; document.body.classList.remove("asking"); v === "yes" ? view() : stop(); }
