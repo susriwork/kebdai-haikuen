@@ -67,9 +67,13 @@ async function drawPoster(canvas, p, { url, contact }) {
   const rows = [["ลักษณะ", look || p.description, 2], ["สถานที่", p.place + (p.area ? ` (${p.area === "พื้นที่ใกล้เคียง" ? p.area : "แขวง" + p.area})` : ""), 1], [lost ? "หายเมื่อ" : "พบเมื่อ", LF.fDT(p.happened_at), 1]];
   if (contact) rows.push(["ติดต่อ", contact, 1]);
   const body = rows.filter(r => r[1]).map(([k, v, n]) => [k, lines(v, `700 36px ${B}`, W - 108 - 160, n)]);
-  const need = 76 + t.length * 72 + body.reduce((n, r) => n + r[1].length, 0) * 50 - 14;
+  const base = 76 + t.length * 72 + body.reduce((n, r) => n + r[1].length, 0) * 50 - 14;
+  // รายละเอียดจากผู้แจ้ง: ใส่เท่าที่ที่ว่างพอ โดยรูปต้องสูงอย่างน้อย MINP ที่เหลือให้สแกน QR อ่านต่อ
+  const MINP = 420, full = String(p.description || "").replace(/https?:\/\/\S+/g, "").replace(/\(กดดูช่องทางติดต่อ\)/g, "(สแกน QR ดูช่องทางติดต่อ)").trim();
+  const room = Math.min(5, Math.floor((1108 - 190 - MINP - base - 4) / 46)), more = look && full && room > 0 ? lines(full, `400 34px ${B}`, W - 108 - 160, room) : [];
+  const need = base + (more.length ? more.length * 46 + 4 : 0);
 
-  const py = 190, ph = Math.max(470, Math.min(700, 1108 - 190 - need));
+  const py = 190, ph = Math.max(MINP, Math.min(700, 1108 - 190 - need));
   g.fillStyle = pics.length > 1 ? "#fff" : "#e5ece9"; g.fillRect(0, py, W, ph);
   const drawPhoto = (im, x, y, w, h, keep) => {
     g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
@@ -91,6 +95,8 @@ async function drawPoster(canvas, p, { url, contact }) {
     text(k, 54, y, `400 34px ${B}`, muted);
     for (const l of ls) { text(l, 214, y, `700 36px ${B}`, ink); y += 50; }
   }
+  if (more.length) text("รายละเอียด", 54, y, `400 30px ${B}`, muted);
+  for (const l of more) { text(l, 214, y, `400 34px ${B}`, ink); y += 46; }
 
   const cy = 1108;
   g.strokeStyle = "#8a9a93"; g.lineWidth = 4; g.setLineDash([18, 12]); g.beginPath(); g.moveTo(0, cy); g.lineTo(W, cy); g.stroke(); g.setLineDash([]);
