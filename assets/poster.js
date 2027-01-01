@@ -1,29 +1,36 @@
 "use strict";
-// จัดหลายรูปในกรอบเดียวแบบโพสต์ Facebook: ลองทุกผังที่คงลำดับรูปไว้ แล้วเลือกผังที่ตัดรูปน้อยที่สุดและช่องไม่เล็กเกินไป
-const CROP = 0.85; // แต่ละรูปต้องเห็นอย่างน้อย 85% ส่วนที่เหลือของช่องเติมด้วยพื้นเบลอ
+// จัดหลายรูปในกรอบเดียวโดยยึดลำดับความสำคัญ: รูปแรกคือรูปหลัก ต้องเห็นใหญ่กว่ารูปอื่นชัดเจน รูปถัดไปลดหลั่นตามลำดับ
+// KEEP = สัดส่วนภาพที่ต้องเห็นอย่างน้อย รูปหลักตัดได้น้อยกว่ารูปรอง ที่ว่างเหลือเติมด้วยพื้นเบลอ
+const KEEP = [0.68, 0.5];
 function photoLayout(ratios, X, Y, W, H, gap = 8) {
-  const N = ratios.length, all = ratios.map(r => Math.max(0.5, Math.min(2, r)));
+  const N = ratios.length, LEAD = N === 2 ? 1.4 : 1.6;
   const trees = (a, b) => {
-    if (b - a === 1) return [{ i: a, r: all[a] }];
+    if (b - a === 1) return [{ i: a, r: Math.max(0.5, Math.min(2, ratios[a])) }];
     const out = [];
-    for (let m = a + 1; m < b; m++) for (const p of trees(a, m)) for (const q of trees(m, b))
-      out.push({ p, q, row: true, r: p.r + q.r }, { p, q, row: false, r: 1 / (1 / p.r + 1 / q.r) });
+    for (let m = a + 1; m < b; m++) for (const p of trees(a, m)) for (const q of trees(m, b)) for (const row of [true, false]) {
+      const r = row ? p.r + q.r : 1 / (1 / p.r + 1 / q.r), k = row ? p.r / r : r / p.r;
+      out.push({ p, q, row, r, k }, { p, q, row, r, k: (m - a) / (b - a) });
+    }
     return out;
   };
   const place = (t, x, y, w, h, out) => {
     if (!t.p) { out[t.i] = { x, y, w, h }; return out; }
-    if (t.row) { const a = Math.round((w - gap) * t.p.r / t.r); place(t.p, x, y, a, h, out); place(t.q, x + a + gap, y, w - gap - a, h, out); }
-    else { const a = Math.round((h - gap) * t.r / t.p.r); place(t.p, x, y, w, a, out); place(t.q, x, y + a + gap, w, h - gap - a, out); }
+    if (t.row) { const a = Math.round((w - gap) * t.k); place(t.p, x, y, a, h, out); place(t.q, x + a + gap, y, w - gap - a, h, out); }
+    else { const a = Math.round((h - gap) * t.k); place(t.p, x, y, w, a, out); place(t.q, x, y + a + gap, w, h - gap - a, out); }
     return out;
   };
+  const main = trees(0, 1)[0], rest = trees(1, N);
   let best, low = Infinity;
-  for (const t of trees(0, N)) {
-    const cells = place(t, X, Y, W, H, []), big = Math.max(...cells.map(c => c.w * c.h));
-    let cost = cells[0].w * cells[0].h < big * 0.98 ? 0.06 : 0; // รูปแรกคือรูปปก ให้ใหญ่ที่สุดถ้าทำได้
-    cells.forEach((c, i) => {
-      const k = c.w / c.h / ratios[i], fit = Math.min(k, 1 / k), share = c.w * c.h / (W * H);
-      cost += (1 - fit) * (share + 1 / N) / 2 + Math.max(0, 0.6 / N - share) * 3;
+  for (let k = 0.36; k < 0.8; k += 0.02) for (const row of [true, false]) for (const q of rest) {
+    const cells = place({ p: main, q, row, k }, X, Y, W, H, []);
+    let cost = 0;
+    const seen = cells.map((c, i) => { // พื้นที่ภาพที่ตาเห็นจริง ไม่นับพื้นเบลอ
+      const keep = KEEP[i ? 1 : 0], iw = ratios[i], rw = c.w / iw, rh = c.h, r = Math.min(Math.max(rw, rh), Math.min(rw, rh) / keep);
+      const area = Math.min(c.w, iw * r) * Math.min(c.h, r), cut = 1 - area / (iw * r * r);
+      cost += (c.w * c.h - area) / (W * H) * 1.3 + (i ? cut * 0.45 / (N - 1) : cut * 0.8) + Math.max(0, 150 - Math.min(c.w, c.h)) / 100;
+      return area;
     });
+    for (let i = 1; i < N; i++) cost += Math.max(0, LEAD - seen[0] / seen[i]) * 3 + (i > 1 ? Math.max(0, seen[i] / seen[i - 1] - 1.05) * 0.6 : 0);
     if (cost < low) { low = cost; best = cells; }
   }
   return best;
@@ -82,9 +89,9 @@ async function drawPoster(canvas, p, { url, contact }) {
     s.getContext("2d").drawImage(im, (27 - im.width * k) / 2, (14 - im.height * k) / 2, im.width * k, im.height * k);
     g.imageSmoothingQuality = "high"; g.drawImage(s, x, y, w, h); g.fillStyle = "#1f293755"; g.fillRect(x, y, w, h);
     const rw = w / im.width, rh = h / im.height, r = Math.min(Math.max(rw, rh), Math.min(rw, rh) / keep), dw = im.width * r, dh = im.height * r;
-    g.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); g.restore();
+    g.drawImage(im, x + (w - dw) / 2, y + (h - dh) * (dh > h ? 0.4 : 0.5), dw, dh); g.restore(); // ตัดด้านบนน้อยกว่าด้านล่าง หัวจะได้ไม่ขาด
   };
-  if (pics.length > 1) photoLayout(pics.map(i => i.width / i.height), 0, py + 8, W, ph - 8).forEach((c, i) => drawPhoto(pics[i], c.x, c.y, c.w, c.h, CROP));
+  if (pics.length > 1) photoLayout(pics.map(i => i.width / i.height), 0, py + 8, W, ph - 8).forEach((c, i) => drawPhoto(pics[i], c.x, c.y, c.w, c.h, KEEP[i ? 1 : 0]));
   else if (pics.length) drawPhoto(pics[0], 0, py, W, ph, 1);
   else { g.textAlign = "center"; text("ไม่มีรูปภาพ", W / 2, py + ph / 2 + 16, `600 48px ${D}`, muted); g.textAlign = "left"; }
 
