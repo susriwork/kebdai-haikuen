@@ -146,6 +146,14 @@ form.f legend{font:700 21px/1.4 var(--display);padding:0;margin-bottom:8px}
 .shots figure{margin:0;position:relative;width:104px;height:104px}
 .shots img{width:100%;height:100%;object-fit:cover;border:1px solid var(--line)}
 .shots button{position:absolute;top:-8px;right:-8px;width:32px;height:32px;border-radius:50%;border:2px solid #fff;background:var(--red);color:#fff;cursor:pointer;line-height:1;font-size:18px;padding:0}
+.shots.ord{position:relative;gap:16px 12px}
+.ord figure{width:124px;height:auto;cursor:grab;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ord figure:only-child{cursor:default}
+.ord img{aspect-ratio:1;height:auto;-webkit-user-drag:none;pointer-events:none}
+.ord figcaption,.ord .first{position:static;display:block;width:100%;height:36px;margin-top:4px;border-radius:8px;font:600 14px/32px var(--body);text-align:center}
+.ord figcaption{background:var(--navy);border:2px solid var(--navy);color:#fff}
+.ord .first{background:var(--paper);border:2px solid var(--edge);color:var(--ink)}.ord .first:hover{background:var(--green-soft);border-color:var(--navy)}
+.ord .drag{z-index:5;cursor:grabbing;opacity:.92;filter:drop-shadow(0 10px 16px #0f3d2c66)}.sorting{cursor:grabbing}.sorting figcaption,.sorting .first{visibility:hidden}
 .pick{display:inline-flex}.pick input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}
 .pick input:focus-visible+span{outline:3px solid var(--navy);outline-offset:2px}
 .info{display:grid;grid-template-columns:minmax(0,300px) 1fr;gap:22px;align-items:start}

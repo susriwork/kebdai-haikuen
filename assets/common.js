@@ -107,22 +107,63 @@ const LF = (() => {
     set(k, v) { try { localStorage.setItem("lf." + k, JSON.stringify(v)); } catch {} }
   };
 
-  // ช่องเลือกรูปใช้ร่วมกันทั้งประกาศและหลักฐาน
-  function shots(max, existing = []) {
+  // ลากรูปสลับลำดับ: เมาส์ลากได้ทันที นิ้วต้องแตะค้างก่อน เพื่อไม่ให้ชนกับการเลื่อนหน้าจอ
+  function dragSort(list, onEnd) {
+    let d = null;
+    const figs = () => [...list.children];
+    const move = () => {
+      const r = list.getBoundingClientRect(), px = d.x - r.left, py = d.y - r.top;
+      const to = figs().find(f => f !== d.fig && px >= f.offsetLeft && px <= f.offsetLeft + f.offsetWidth && py >= f.offsetTop && py <= f.offsetTop + f.offsetHeight);
+      if (to) { // ย้ายรูปอื่นข้ามรูปที่จับอยู่ ไม่ถอดรูปที่จับออกจากหน้า นิ้วจะได้ไม่หลุด
+        const a = figs(), i = a.indexOf(d.fig), j = a.indexOf(to);
+        if (j > i) a.slice(i + 1, j + 1).forEach(f => list.insertBefore(f, d.fig));
+        else { let ref = d.fig.nextSibling; a.slice(j, i).forEach(f => list.insertBefore(f, ref)); }
+      }
+      d.fig.style.transform = `translate(${px - d.gx - d.fig.offsetLeft}px,${py - d.gy - d.fig.offsetTop}px) scale(1.05)`;
+    };
+    const start = () => { clearTimeout(d.timer); d.on = true; d.fig.classList.add("drag"); list.classList.add("sorting"); move(); };
+    const stop = () => {
+      const { on, fig, timer } = d; clearTimeout(timer); d = null;
+      for (const [t, f] of ev) window.removeEventListener(t, f);
+      if (on) { fig.classList.remove("drag"); fig.style.transform = ""; list.classList.remove("sorting"); onEnd(figs()); }
+    };
+    const ev = [["pointermove", e => {
+      if (e.pointerId !== d.id) return;
+      d.x = e.clientX; d.y = e.clientY;
+      if (d.on) return move();
+      if (Math.hypot(d.x - d.x0, d.y - d.y0) > 7) d.touch ? stop() : start();
+    }], ["pointerup", e => { if (e.pointerId === d.id) stop(); }], ["pointercancel", e => { if (e.pointerId === d.id) stop(); }]];
+    list.addEventListener("pointerdown", e => {
+      const fig = e.target.closest("figure");
+      if (d || !fig || e.button || e.target.closest("button") || list.children.length < 2) return;
+      const r = list.getBoundingClientRect(), x = e.clientX, y = e.clientY;
+      d = { fig, id: e.pointerId, touch: e.pointerType !== "mouse", x, y, x0: x, y0: y, gx: x - r.left - fig.offsetLeft, gy: y - r.top - fig.offsetTop };
+      if (d.touch) d.timer = setTimeout(start, 220);
+      for (const [t, f] of ev) window.addEventListener(t, f);
+    });
+    list.addEventListener("touchmove", e => { if (d && d.on) e.preventDefault(); }, { passive: false });
+    list.addEventListener("contextmenu", e => { if (d && d.touch) e.preventDefault(); });
+  }
+
+  // ช่องเลือกรูปใช้ร่วมกันทั้งประกาศและหลักฐาน (order = จัดลำดับได้ รูปแรกเป็นรูปหลัก)
+  function shots(max, existing = [], order = false) {
     let items = existing.map(p => ({ path: p, src: imgURL(p, true) }));
-    const list = h("div", { class: "shots" });
+    const list = h("div", { class: order ? "shots ord" : "shots" });
+    const tip = h("small", { class: "hint" }, "ลากรูปเพื่อสลับลำดับ บนมือถือให้แตะรูปค้างแล้วลาก รูปแรกคือรูปหลัก");
     const inp = h("input", { type: "file", accept: "image/jpeg,image/png,image/webp", multiple: true, "aria-label": "เลือกรูป", onchange() {
       for (const f of inp.files) { if (items.length >= max) { toast(`แนบได้ไม่เกิน ${max} รูป`); break; } items.push({ file: f, src: URL.createObjectURL(f) }); }
       inp.value = ""; draw();
     } });
     const pick = h("label", { class: "pick" }, inp, h("span", { class: "btn small" }, "เพิ่มรูป"));
     function draw() {
-      list.replaceChildren(...items.map((it, i) => h("figure", null, h("img", { src: it.src, alt: `รูปที่ ${i + 1}` }),
-        h("button", { type: "button", "aria-label": `ลบรูปที่ ${i + 1}`, onclick() { items.splice(i, 1); draw(); } }, "×"))));
-      list.hidden = !items.length; pick.hidden = items.length >= max;
+      list.replaceChildren(...items.map((it, i) => Object.assign(h("figure", null, h("img", { src: it.src, alt: `รูปที่ ${i + 1}`, draggable: "false" }),
+        h("button", { type: "button", "aria-label": `ลบรูปที่ ${i + 1}`, onclick() { items.splice(i, 1); draw(); } }, "×"),
+        order && (i ? h("button", { type: "button", class: "first", "aria-label": `ตั้งรูปที่ ${i + 1} เป็นรูปหลัก`, onclick() { items.unshift(...items.splice(i, 1)); draw(); toast("ตั้งเป็นรูปหลักแล้ว"); } }, "ตั้งเป็นรูปหลัก") : h("figcaption", null, "รูปหลัก"))), { item: it })));
+      list.hidden = !items.length; pick.hidden = items.length >= max; tip.hidden = !order || items.length < 2;
     }
+    if (order) dragSort(list, figs => { items = figs.map(f => f.item); draw(); });
     draw();
-    return { el: h("div", { style: "display:grid;gap:14px;justify-items:start" }, list, pick), count: () => items.length,
+    return { el: h("div", { style: "display:grid;gap:14px;justify-items:start" }, list, tip, pick), count: () => items.length,
       async save(bucket) {
         const up = await uploadAll(bucket, items.filter(i => i.file).map(i => i.file)); let n = 0;
         for (const i of items) if (i.file) { i.path = up[n++]; delete i.file; }
@@ -146,7 +187,7 @@ const LF = (() => {
     const v = { kind: "lost", category: "pet", ...init }, news = v.kind === "notice";
     const radios = (name, list, cur, on) => h("div", { class: "chips", role: "radiogroup" }, list.map(([k, t]) => h("label", null, h("input", { type: "radio", name, value: k, checked: k === cur, required: true, onchange: on }), h("span", null, t))));
     const inp = (name, a) => h("input", { name, type: "text", value: v[name] || "", ...a });
-    const pics = shots(5, v.images || []);
+    const pics = shots(5, v.images || [], true);
     const petRow = h("div", { class: "two" });
     const docWarn = h("p", { class: "warn" }, "ก่อนลงรูปบัตรหรือเอกสาร ให้ปิดเลขบัตร ที่อยู่ และบาร์โค้ดก่อน");
     const descHint = h("small", { class: "hint" });
