@@ -70,7 +70,7 @@
         h("div", null, h("h1", null, "เก็บได้-ให้คืน"), h("p", null, "พื้นที่กลางของคนตลิ่งชัน ไว้ประกาศของหาย สัตว์หาย และของที่เก็บได้ ลงประกาศได้เลย ไม่ต้องสมัครสมาชิก"),
           h("div", { class: "stats" }, stat("news", "แจ้งข่าว", posts.filter(p => !real(p)).length, "news", "", "b"), stat("search", "กำลังตามหา", cnt("lost", "open"), "lost", "open", "o"), stat("eye", "พบแล้วรอเจ้าของ", cnt("found", "open"), "found", "open"),
             stat("check", "ได้คืนแล้ว", cnt("", "returned"), "", "returned"))),
-        h("div", { class: "acts" }, A("?new=lost", { class: "btn lost" }, ico("search", 22), "ฉันทำหาย", h("small", null, "ลงประกาศตามหา")), A("?new=found", { class: "btn found" }, ico("eye", 22), "ฉันพบเจอ", h("small", null, "ลงประกาศหาเจ้าของ"))))),
+        h("div", { class: "acts" }, A("?new=lost", { class: "btn lost" }, ico("search", 22), "ตามหา", h("small", null, "ลงประกาศตามหา")), A("?new=found", { class: "btn found" }, ico("eye", 22), "พบเจอ", h("small", null, "ลงประกาศหาเจ้าของ"))))),
       h("div", { class: "wrap" }, h("div", { class: "tools" }, h("div", { class: "search" }, ico("search", 18), q), seg,
         h("div", { class: "filters" }, sel("cat", "ประเภทของ", Object.entries(CATS), "ทุกประเภท"), sel("area", "แขวง", AREAS, "ทุกพื้นที่"),
           sel("days", "ช่วงเวลา", [["7", "7 วันล่าสุด"], ["30", "30 วันล่าสุด"], ["365", "1 ปีล่าสุด"]], "ทุกช่วงเวลา"), sel("status", "สถานะ", [["open", "ยังไม่ได้คืน"], ["returned", "ได้คืนแล้ว"]], "ทุกสถานะ"))), out));

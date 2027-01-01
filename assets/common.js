@@ -184,7 +184,7 @@ const LF = (() => {
         h("label", { class: "fld" }, h("span", null, "วันและเวลา"), when, timeText))];
     const f = h("form", { class: "f", onsubmit }, ...(news ? newsForm() : [
       h("fieldset", null, h("legend", null, "เรื่องที่แจ้ง"),
-        radios("kind", [["lost", "ฉันทำหาย"], ["found", "ฉันพบเจอ"]], v.kind, sync),
+        radios("kind", [["lost", "ตามหา"], ["found", "พบเจอ"]], v.kind, sync),
         h("div", { class: "fld" }, h("span", null, "ประเภท"), radios("category", Object.entries(CATS), v.category, sync))),
       h("fieldset", null, h("legend", null, "ลักษณะ"),
         fld("หัวข้อประกาศ", inp("title", { required: true, minLength: 2, maxLength: 80, placeholder: "เช่น แมวขาวดำปลอกคอแดง" })),
